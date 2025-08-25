@@ -1,0 +1,16 @@
+[Unit]
+Description=PlayOnTube Stats Server
+After=network.target
+
+[Service]
+Type=forking
+User=root
+WorkingDirectory=/opt/playontube-stats
+ExecStart=/usr/bin/pm2 start ecosystem.config.js --env production
+ExecReload=/usr/bin/pm2 reload playontube-stats-server
+ExecStop=/usr/bin/pm2 stop playontube-stats-server
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

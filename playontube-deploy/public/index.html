@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlayOnTube 统计面板</title>
+    <link rel="stylesheet" href="/css/tailwind.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- 引入模块化JavaScript文件 -->
+    <script src="/js/config.js"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/api.js"></script>
+    <script src="/js/chart.js"></script>
+    <script src="/js/pagination.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/settings.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/refresh.js"></script>
+    <script src="/js/app.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center py-4">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-chart-line text-2xl"></i>
+                    <h1 class="text-2xl font-bold">PlayOnTube 统计面板</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span id="last-update" class="text-sm opacity-90"></span>
+                    <div class="flex items-center space-x-2">
+                        <label class="flex items-center text-sm">
+                            <input type="checkbox" id="auto-refresh" checked class="mr-2">
+                            自动刷新
+                        </label>
+                        <span id="refresh-countdown" class="text-xs opacity-75">60s</span>
+                    </div>
+                    <button onclick="refreshData()" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-all">
+                        <i class="fas fa-sync-alt mr-2"></i>刷新
+                    </button>
+                    <div id="user-section" class="flex items-center space-x-2">
+                        <button id="login-btn" onclick="showLoginModal()" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-4 py-2 rounded-lg transition-all">
+                            <i class="fas fa-sign-in-alt mr-2"></i>登录
+                        </button>
+                        <div id="user-info" class="hidden flex items-center space-x-2">
+                            <span id="user-display-name" class="text-sm"></span>
+                            <button onclick="showEmailSettings()" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-3 py-1 rounded-lg transition-all text-sm">
+                                <i class="fas fa-envelope mr-1"></i>邮件设置
+                            </button>
+                            <button onclick="logout()" class="bg-white bg-opacity-20 hover:bg-opacity-30 px-3 py-1 rounded-lg transition-all text-sm">
+                                <i class="fas fa-sign-out-alt mr-1"></i>退出
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 统计卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- 今日视频播放 -->
+            <div class="bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">今日视频播放</p>
+                        <p id="today-videos" class="text-3xl font-bold text-gray-900">-</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-full">
+                        <i class="fas fa-play text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 今日广告观看 -->
+            <div class="bg-white rounded-xl shadow-md p-6 border-l-4 border-green-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">今日广告观看</p>
+                        <p id="today-ads" class="text-3xl font-bold text-gray-900">-</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-full">
+                        <i class="fas fa-ad text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 总视频播放 -->
+            <div class="bg-white rounded-xl shadow-md p-6 border-l-4 border-purple-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">累计视频播放</p>
+                        <p id="total-videos" class="text-3xl font-bold text-gray-900">-</p>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-full">
+                        <i class="fas fa-video text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 总广告观看 -->
+            <div class="bg-white rounded-xl shadow-md p-6 border-l-4 border-orange-500">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-gray-600">累计广告观看</p>
+                        <p id="total-ads" class="text-3xl font-bold text-gray-900">-</p>
+                    </div>
+                    <div class="bg-orange-100 p-3 rounded-full">
+                        <i class="fas fa-bullhorn text-orange-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                         <!-- 历史趋势图 -->
+             <div class="bg-white rounded-xl shadow-md p-6">
+                 <h3 class="text-lg font-semibold text-gray-900 mb-4">历史趋势</h3>
+                 <div class="relative" style="height: 300px;">
+                     <canvas id="trendChart" width="400" height="200"></canvas>
+                     <div id="chart-loading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-75">
+                         <div class="text-center">
+                             <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                             <span class="text-sm text-gray-600">加载图表...</span>
+                         </div>
+                     </div>
+                 </div>
+             </div>
+
+            <!-- 用户统计 -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">用户统计</h3>
+                
+                <!-- 日期选择器 -->
+                <div class="mb-4 p-4 bg-gray-50 rounded-lg">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex items-center space-x-2">
+                            <label class="text-sm font-medium text-gray-700">开始日期:</label>
+                            <input type="date" id="start-date" class="border border-gray-300 rounded-md px-3 py-1 text-sm">
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <label class="text-sm font-medium text-gray-700">结束日期:</label>
+                            <input type="date" id="end-date" class="border border-gray-300 rounded-md px-3 py-1 text-sm">
+                        </div>
+                        <button id="filter-stats" class="bg-blue-600 text-white px-4 py-1 rounded-md text-sm hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-search mr-1"></i>搜索
+                        </button>
+                        <button id="reset-stats" class="bg-gray-500 text-white px-4 py-1 rounded-md text-sm hover:bg-gray-600 transition-colors">
+                            <i class="fas fa-undo mr-1"></i>重置
+                        </button>
+                    </div>
+                    
+                    <!-- 当前查询期间显示 -->
+                    <div id="current-period-display" class="mt-3 p-2 bg-blue-100 rounded-md border border-blue-200">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <i class="fas fa-calendar-alt text-blue-600"></i>
+                                <span class="text-sm font-medium text-blue-800">当前查询期间:</span>
+                                <span id="current-period-text" class="text-sm text-blue-700">最近7天</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs text-blue-600 bg-blue-200 px-2 py-1 rounded-full">默认查询</span>
+                                <button id="search-user-details" class="text-xs bg-green-600 text-white px-2 py-1 rounded-full hover:bg-green-700 transition-colors">
+                                    <i class="fas fa-search mr-1"></i>搜索用户详情
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 快速日期选择 -->
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <span class="text-sm font-medium text-gray-700">快速选择:</span>
+                        <button onclick="setQuickDateRange('today')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition-colors">今天</button>
+                        <button onclick="setQuickDateRange('yesterday')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition-colors">昨天</button>
+                        <button onclick="setQuickDateRange('last3days')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition-colors">最近3天</button>
+                        <button onclick="setQuickDateRange('last7days')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition-colors">最近7天</button>
+                        <button onclick="setQuickDateRange('last30days')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition-colors">最近30天</button>
+                        <button onclick="setQuickDateRange('thisMonth')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition-colors">本月</button>
+                        <button onclick="setQuickDateRange('lastMonth')" class="text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded transition-colors">上月</button>
+                    </div>
+                </div>
+                
+                <div id="user-stats" class="space-y-4">
+                    <div class="animate-pulse">
+                        <div class="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                        <div class="h-4 bg-gray-200 rounded w-1/2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 详细数据表格 -->
+        <div class="bg-white rounded-xl shadow-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-gray-900">详细数据</h3>
+                <div class="flex items-center space-x-4">
+                    <select id="page-size" class="border border-gray-300 rounded-md px-3 py-1 text-sm">
+                        <option value="10">10条/页</option>
+                        <option value="20" selected>20条/页</option>
+                        <option value="50">50条/页</option>
+                        <option value="100">100条/页</option>
+                    </select>
+                    <span class="text-sm text-gray-600">
+                        共 <span id="total-count">0</span> 条记录
+                    </span>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">日期</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">用户</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">今日视频</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">今日广告</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">累计视频</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">累计广告</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">时间</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-table" class="bg-white divide-y divide-gray-200">
+                        <tr>
+                            <td colspan="7" class="px-6 py-4 text-center text-gray-500">加载中...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- 分页控件 -->
+            <div class="px-6 py-4 border-t border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <button id="prev-page" class="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                            上一页
+                        </button>
+                        <span class="text-sm text-gray-600">
+                            第 <span id="current-page">1</span> 页，共 <span id="total-pages">1</span> 页
+                        </span>
+                        <button id="next-page" class="px-3 py-1 border border-gray-300 rounded-md text-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                            下一页
+                        </button>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm text-gray-600">跳转到:</span>
+                        <input type="number" id="jump-page" min="1" class="w-16 px-2 py-1 border border-gray-300 rounded-md text-sm">
+                        <button id="jump-btn" class="px-3 py-1 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700">
+                            跳转
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载动画 -->
+    <div id="loading" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
+            <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+            <span class="text-gray-700">加载中...</span>
+        </div>
+    </div>
+
+    <!-- 登录模态框 -->
+    <div id="login-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">用户登录</h2>
+                <button onclick="hideLoginModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">用户名或邮箱</label>
+                    <input type="text" id="login-identifier" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">密码</label>
+                    <input type="password" id="login-password" required class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex items-center justify-between">
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors">
+                        登录
+                    </button>
+                    <div class="text-sm text-gray-600">
+                        使用邮箱登录，默认密码：123456
+                    </div>
+                </div>
+            </form>
+            <div id="login-error" class="mt-4 p-3 bg-red-100 text-red-700 rounded-md hidden"></div>
+        </div>
+    </div>
+
+
+
+    <!-- 邮件设置模态框 -->
+    <div id="email-settings-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg p-8 max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">用户设置</h2>
+                <button onclick="hideEmailSettings()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <!-- 邮件设置表单 -->
+            <form id="email-settings-form" class="space-y-4 mb-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-3">📧 邮件通知设置</h3>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">通知邮箱</label>
+                    <input type="email" id="notification-email" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="用于接收统计报告邮件的邮箱">
+                </div>
+                <div class="flex items-center">
+                    <input type="checkbox" id="email-notifications-enabled" class="mr-2">
+                    <label class="text-sm text-gray-700">启用邮件通知</label>
+                </div>
+                <div class="flex items-center justify-between">
+                    <button type="submit" class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 transition-colors">
+                        保存邮件设置
+                    </button>
+                    <button type="button" onclick="testEmailNotification()" class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 transition-colors">
+                        发送测试邮件
+                    </button>
+                </div>
+            </form>
+            
+            <!-- 密码修改表单 -->
+            <form id="password-change-form" class="space-y-4">
+                <h3 class="text-lg font-semibold text-gray-900 mb-3">🔐 修改密码</h3>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">当前密码</label>
+                    <input type="password" id="current-password" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="输入当前密码">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">新密码</label>
+                    <input type="password" id="new-password" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="至少6位字符">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">确认新密码</label>
+                    <input type="password" id="confirm-password" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="再次输入新密码">
+                </div>
+                <div class="flex items-center justify-between">
+                    <button type="submit" class="bg-orange-600 text-white px-6 py-2 rounded-md hover:bg-orange-700 transition-colors">
+                        修改密码
+                    </button>
+                    <div class="text-sm text-gray-600">
+                        默认密码：123456
+                    </div>
+                </div>
+            </form>
+            
+            <div id="email-settings-error" class="mt-4 p-3 bg-red-100 text-red-700 rounded-md hidden"></div>
+            <div id="email-settings-success" class="mt-4 p-3 bg-green-100 text-green-700 rounded-md hidden"></div>
+        </div>
+    </div>
+</body>
+</html>

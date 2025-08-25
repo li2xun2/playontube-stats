@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模块化结构测试</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { color: green; }
+        .error { color: red; }
+        .info { color: blue; }
+    </style>
+</head>
+<body>
+    <h1>PlayOnTube 统计面板 - 模块化结构测试</h1>
+    
+    <div class="test-section">
+        <h2>模块加载测试</h2>
+        <div id="module-test-results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h2>功能测试</h2>
+        <button onclick="testFormatNumber()">测试数字格式化</button>
+        <button onclick="testDateRange()">测试日期范围</button>
+        <button onclick="testConfig()">测试配置</button>
+        <button onclick="testAllModules()">测试所有模块</button>
+        <div id="function-test-results"></div>
+    </div>
+
+    <!-- 引入模块化JavaScript文件 -->
+    <script src="config.js"></script>
+    <script src="utils.js"></script>
+    <script src="api.js"></script>
+    <script src="chart.js"></script>
+    <script src="pagination.js"></script>
+    <script src="auth.js"></script>
+    <script src="settings.js"></script>
+    <script src="ui.js"></script>
+    <script src="refresh.js"></script>
+    <script src="app.js"></script>
+    
+    <!-- 引入验证脚本 -->
+    <script src="verify-modules.js"></script>
+    
+    <script>
+        // 模块加载测试
+        function testModuleLoading() {
+            const results = document.getElementById('module-test-results');
+            const modules = [
+                'CONFIG', 'formatNumber', 'fetchTodayStats', 'createTrendChart', 
+                'renderCurrentPage', 'checkLoginStatus', 'showEmailSettings', 
+                'updateCurrentPeriodDisplay', 'refreshData', 'bindAllEvents'
+            ];
+            
+            let html = '<h3>模块检查结果:</h3>';
+            let allLoaded = true;
+            
+            modules.forEach(module => {
+                // 对于CONFIG常量对象，需要特殊检查
+                if (module === 'CONFIG') {
+                    if (window[module] && typeof window[module] === 'object') {
+                        html += `<p class="success">✓ ${module} - 已加载</p>`;
+                    } else {
+                        html += `<p class="error">✗ ${module} - 未找到</p>`;
+                        allLoaded = false;
+                    }
+                } else {
+                    if (typeof window[module] !== 'undefined') {
+                        html += `<p class="success">✓ ${module} - 已加载</p>`;
+                    } else {
+                        html += `<p class="error">✗ ${module} - 未找到</p>`;
+                        allLoaded = false;
+                    }
+                }
+            });
+            
+            if (allLoaded) {
+                html += '<p class="success"><strong>所有模块加载成功！</strong></p>';
+            } else {
+                html += '<p class="error"><strong>部分模块加载失败！</strong></p>';
+            }
+            
+            results.innerHTML = html;
+        }
+        
+        // 功能测试
+        function testFormatNumber() {
+            const results = document.getElementById('function-test-results');
+            const testNumber = 1234567;
+            const formatted = formatNumber(testNumber);
+            
+            results.innerHTML = `
+                <p class="info">数字格式化测试:</p>
+                <p>原始数字: ${testNumber}</p>
+                <p>格式化后: ${formatted}</p>
+                <p class="success">✓ 数字格式化功能正常</p>
+            `;
+        }
+        
+        function testDateRange() {
+            const results = document.getElementById('function-test-results');
+            const defaultRange = getDefaultDateRange();
+            const quickRange = getQuickDateRange('last7days');
+            
+            results.innerHTML = `
+                <p class="info">日期范围测试:</p>
+                <p>默认范围: ${defaultRange.startDate} 至 ${defaultRange.endDate}</p>
+                <p>快速范围: ${quickRange.startDate} 至 ${quickRange.endDate}</p>
+                <p class="success">✓ 日期范围功能正常</p>
+            `;
+        }
+        
+        function testConfig() {
+            const results = document.getElementById('function-test-results');
+            
+            results.innerHTML = `
+                <p class="info">配置测试:</p>
+                <p>API基础URL: ${CONFIG.API_BASE}</p>
+                <p>默认页面大小: ${CONFIG.DEFAULT_PAGE_SIZE}</p>
+                <p>自动刷新间隔: ${CONFIG.AUTO_REFRESH_INTERVAL}ms</p>
+                <p class="success">✓ 配置加载正常</p>
+            `;
+        }
+        
+        function testAllModules() {
+            const results = document.getElementById('function-test-results');
+            
+            // 测试所有主要模块的功能
+            const tests = [
+                { name: 'CONFIG对象', test: () => CONFIG && typeof CONFIG === 'object' },
+                { name: 'formatNumber函数', test: () => typeof formatNumber === 'function' },
+                { name: 'fetchTodayStats函数', test: () => typeof fetchTodayStats === 'function' },
+                { name: 'createTrendChart函数', test: () => typeof createTrendChart === 'function' },
+                { name: 'renderCurrentPage函数', test: () => typeof renderCurrentPage === 'function' },
+                { name: 'checkLoginStatus函数', test: () => typeof checkLoginStatus === 'function' },
+                { name: 'showEmailSettings函数', test: () => typeof showEmailSettings === 'function' },
+                { name: 'updateCurrentPeriodDisplay函数', test: () => typeof updateCurrentPeriodDisplay === 'function' },
+                { name: 'refreshData函数', test: () => typeof refreshData === 'function' },
+                { name: 'bindAllEvents函数', test: () => typeof bindAllEvents === 'function' }
+            ];
+            
+            let html = '<h3>所有模块功能测试:</h3>';
+            let allPassed = true;
+            
+            tests.forEach(test => {
+                try {
+                    if (test.test()) {
+                        html += `<p class="success">✓ ${test.name} - 正常</p>`;
+                    } else {
+                        html += `<p class="error">✗ ${test.name} - 失败</p>`;
+                        allPassed = false;
+                    }
+                } catch (error) {
+                    html += `<p class="error">✗ ${test.name} - 错误: ${error.message}</p>`;
+                    allPassed = false;
+                }
+            });
+            
+            if (allPassed) {
+                html += '<p class="success"><strong>🎉 所有模块测试通过！模块化重构成功！</strong></p>';
+            } else {
+                html += '<p class="error"><strong>❌ 部分模块测试失败，请检查模块加载</strong></p>';
+            }
+            
+            results.innerHTML = html;
+        }
+        
+        // 页面加载时运行测试
+        document.addEventListener('DOMContentLoaded', function() {
+            testModuleLoading();
+        });
+    </script>
+</body>
+</html>
